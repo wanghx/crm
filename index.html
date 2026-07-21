@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI销售能力分析报告</title>
+    <style>
+        :root {
+            --color-primary: #E8663B;
+            --color-bg-page: #F0F0F5;
+            --color-bg-card: #FFFFFF;
+            --color-text-primary: #1A1A1A;
+            --color-text-secondary: #666666;
+            --color-text-tertiary: #999999;
+            --color-divider: #EEEEEE;
+            --radius-lg: 12px;
+            --radius-md: 8px;
+            --radius-sm: 6px;
+            --shadow-card: 0 2px 6px rgba(0,0,0,0.04);
+            --font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: var(--font-family); background: var(--color-bg-page); color: var(--color-text-primary); line-height: 1.5; max-width: 480px; margin: 0 auto; -webkit-font-smoothing: antialiased; }
+        .page-header { background: linear-gradient(135deg, #E8663B 0%, #D4552B 100%); color: #fff; text-align: center; padding: 20px 16px 16px; }
+        .page-header-title { font-size: 18px; font-weight: 700; margin-bottom: 2px; }
+        .page-header-sub { font-size: 12px; opacity: 0.85; }
+        .card { background: var(--color-bg-card); border-radius: var(--radius-lg); padding: 14px; margin: 10px 12px; box-shadow: var(--shadow-card); }
+        .section-title { font-size: 14px; font-weight: 600; margin-bottom: 10px; display: flex; align-items: center; gap: 5px; color: var(--color-text-primary); }
+        .score-card { display: flex; gap: 12px; align-items: stretch; }
+        .score-left { flex: 0 0 120px; text-align: center; padding: 4px 0; }
+        .score-label { font-size: 12px; color: var(--color-text-tertiary); margin-bottom: 4px; }
+        .score-number { font-size: 36px; font-weight: 700; color: var(--color-primary); line-height: 1.1; }
+        .score-total { font-size: 12px; color: var(--color-text-tertiary); }
+        .score-stars { font-size: 14px; color: #FFB800; letter-spacing: 2px; margin: 4px 0; }
+        .score-badge { display: inline-block; color: #fff; font-size: 11px; padding: 3px 10px; border-radius: 20px; font-weight: 500; }
+        .score-badge.danger { background: #EF4444; }
+        .score-badge.warning { background: #F59E0B; }
+        .score-badge.success { background: #22C55E; }
+        .score-badge.primary { background: var(--color-primary); }
+        .score-right { flex: 1; padding-left: 12px; border-left: 1px solid var(--color-divider); }
+        .score-eval-label { font-size: 12px; color: var(--color-text-tertiary); margin-bottom: 4px; }
+        .score-quote { position: relative; font-size: 12px; color: var(--color-text-secondary); line-height: 1.6; padding: 8px 10px; background: #F9FAFB; border-radius: var(--radius-md); }
+        .metrics-inline { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--color-divider); margin-bottom: 12px; }
+        .metric-item { flex: 1; text-align: center; }
+        .metric-name { font-size: 11px; color: var(--color-text-tertiary); margin-bottom: 2px; }
+        .metric-value { font-size: 18px; font-weight: 700; line-height: 1.2; }
+        .metric-value.red { color: #EF4444; }
+        .metric-value.blue { color: #3B6FE5; }
+        .metric-value.green { color: #22C55E; }
+        .metric-desc { font-size: 10px; color: var(--color-text-tertiary); margin-top: 1px; }
+        .insight-box { display: flex; gap: 8px; margin-bottom: 8px; }
+        .insight-left { flex: 1; }
+        .insight-right { flex: 0 0 110px; }
+        .customer-field { font-size: 12px; margin-bottom: 6px; line-height: 1.6; }
+        .customer-field:last-child { margin-bottom: 0; }
+        .customer-label { color: var(--color-text-tertiary); }
+        .customer-value { color: var(--color-text-primary); font-weight: 500; }
+        .customer-value.red { color: #EF4444; }
+        .customer-value.orange { color: #F59E0B; }
+        .top4-title { font-size: 11px; color: var(--color-text-secondary); font-weight: 600; margin-bottom: 8px; }
+        .top4-item { font-size: 12px; color: var(--color-text-primary); margin-bottom: 6px; display: flex; align-items: center; gap: 5px; }
+        .top4-item:last-child { margin-bottom: 0; }
+        .top4-num { width: 16px; height: 16px; border-radius: 50%; background: var(--color-primary); color: #fff; font-size: 9px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .top4-item:nth-child(2) .top4-num { background: #F97316; }
+        .top4-item:nth-child(3) .top4-num { background: #EAB308; }
+        .top4-item:nth-child(4) .top4-num { background: #6B7280; }
+        .client-analysis { background: #EFF6FF; border-radius: var(--radius-md); padding: 8px 10px; font-size: 11px; color: #3B6FE5; line-height: 1.5; }
+        .split-row { display: flex; gap: 8px; }
+        .split-left, .split-right { flex: 1; }
+        .split-card { border-radius: var(--radius-md); padding: 10px; }
+        .split-card.highlight-card { background: #F0FDF4; border: 1px solid #BBF7D0; }
+        .split-card.problem-card { background: #FEF2F2; border: 1px solid #FECACA; }
+        .split-title { font-size: 12px; font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 3px; }
+        .split-title.green { color: #16A34A; }
+        .split-title.red { color: #DC2626; }
+        .split-item { display: flex; gap: 6px; margin-bottom: 8px; }
+        .split-item:last-child { margin-bottom: 0; }
+        .split-item-num { flex: 0 0 18px; height: 18px; border-radius: 50%; color: #fff; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+        .split-item-num.green { background: #22C55E; }
+        .split-item-num.red { background: #EF4444; }
+        .split-item-text { font-size: 11px; color: var(--color-text-primary); line-height: 1.4; }
+        .suggestion-item { display: flex; gap: 8px; margin-bottom: 8px; padding: 8px 10px; background: #F9FAFB; border-radius: var(--radius-md); }
+        .suggestion-item:last-child { margin-bottom: 0; }
+        .suggestion-num { flex: 0 0 20px; height: 20px; border-radius: 50%; background: var(--color-primary); color: #fff; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+        .suggestion-content { flex: 1; }
+        .suggestion-title { font-size: 12px; font-weight: 600; color: var(--color-text-primary); margin-bottom: 2px; }
+        .suggestion-desc { font-size: 11px; color: var(--color-text-secondary); line-height: 1.4; }
+        .summary-card { background: #FFFBEB; border: 1px solid #FDE68A; border-radius: var(--radius-lg); padding: 12px; margin: 0 12px 10px; }
+        .summary-title { font-size: 13px; font-weight: 600; color: #92400E; margin-bottom: 6px; display: flex; align-items: center; gap: 4px; }
+        .summary-text { font-size: 12px; color: #78350F; line-height: 1.5; }
+        .accordion-item { border: 1px solid var(--color-divider); border-radius: var(--radius-md); margin-bottom: 6px; overflow: hidden; }
+        .accordion-header { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; cursor: pointer; background: #FAFAFA; }
+        .accordion-header:active { background: #F0F0F0; }
+        .accordion-header-left { display: flex; align-items: center; gap: 6px; }
+        .accordion-arrow { transition: transform 0.3s; font-size: 10px; color: var(--color-text-tertiary); }
+        .accordion-arrow.open { transform: rotate(90deg); }
+        .accordion-name { font-size: 13px; font-weight: 500; }
+        .accordion-score { font-size: 13px; font-weight: 700; }
+        .accordion-score.low { color: #EF4444; }
+        .accordion-score.medium { color: #F59E0B; }
+        .accordion-score.high { color: #22C55E; }
+        .accordion-content { max-height: 0; overflow: hidden; transition: max-height 0.3s ease-out; }
+        .accordion-content.open { max-height: 600px; }
+        .accordion-inner { padding: 10px 12px 12px; }
+        .section-box { border-radius: var(--radius-sm); padding: 10px 12px; margin-bottom: 10px; background: #F9FAFB; }
+        .section-box:last-child { margin-bottom: 0; }
+        .section-box.deficiency-box { background: #F9FAFB; }
+        .section-box.performance-box { background: #F9FAFB; }
+        .section-box.suggestion-box { background: #F9FAFB; }
+        .section-label { font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #333; }
+        .section-label.deficiency { color: #333; }
+        .section-label.performance { color: #333; }
+        .section-label.suggestion { color: #333; }
+        .section-content { font-size: 13px; color: #555; line-height: 1.7; }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-in { animation: fadeInUp 0.35s ease-out forwards; }
+        .delay-1 { animation-delay: 0.05s; }
+        .delay-2 { animation-delay: 0.1s; }
+        .delay-3 { animation-delay: 0.15s; }
+        .delay-4 { animation-delay: 0.2s; }
+        .delay-5 { animation-delay: 0.25s; }
+        .delay-6 { animation-delay: 0.3s; }
+        .delay-7 { animation-delay: 0.35s; }
+        .help-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #E5E7EB;
+            color: #666;
+            font-size: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-left: 1px;
+            vertical-align: text-bottom;
+        }
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        .modal-overlay.show {
+            display: flex;
+            opacity: 1;
+        }
+        .modal-content {
+            background: #fff;
+            border-radius: 12px;
+            width: 80%;
+            max-width: 380px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            animation: slideUp 0.3s ease-out;
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px;
+            border-bottom: 1px solid #eee;
+        }
+        .modal-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+        }
+        .modal-close {
+            font-size: 18px;
+            color: #999;
+            cursor: pointer;
+            padding: 4px;
+        }
+        .modal-body {
+            padding: 16px;
+        }
+        .modal-item {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+        .modal-item:last-child {
+            margin-bottom: 0;
+        }
+        .modal-range {
+            font-weight: 600;
+            color: #333;
+            min-width: 60px;
+        }
+        .modal-desc {
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 页面标题 -->
+    <div class="page-header">
+        <div class="page-header-title">AI销售能力分析报告</div>
+        <div class="page-header-sub">基于通话内容的深度分析</div>
+    </div>
+
+    <!-- 综合评分 -->
+    <div class="card score-card animate-in delay-1">
+        <div class="score-left">
+            <div class="score-label">综合评分</div>
+            <div class="score-number">53</div>
+            <div class="score-total">/100</div>
+            <div class="score-stars">★★☆☆☆</div>
+            <div class="score-badge danger">重点培训</div>
+        </div>
+        <div class="score-right">
+            <div class="score-eval-label">一句话评价</div>
+            <div class="score-quote">销售具备基本的客户跟踪意识和产品介绍能力，能主动询问需求并成功添加微信，但需求挖掘不完整，缺乏预算、用途、时间等关键信息，成交推进能力需加强。</div>
+        </div>
+    </div>
+
+    <!-- 客户洞察（整合） -->
+    <div class="card animate-in delay-2">
+        <div class="section-title">👤 客户洞察</div>
+        <div class="metrics-inline">
+            <div class="metric-item">
+                <div class="metric-name">意向指数 <span class="help-icon" onclick="showModal()">?</span></div>
+                <div class="metric-value orange">55<span style="font-size:11px;font-weight:400">/100</span></div>
+                <div class="metric-desc">中等意向</div>
+            </div>
+            <div class="metric-item">
+                <div class="metric-name">成交概率 <span class="help-icon" onclick="showCloseRateModal()">?</span></div>
+                <div class="metric-value blue">35%</div>
+                <div class="metric-desc">中等概率</div>
+            </div>
+            <div class="metric-item">
+                <div class="metric-name">沟通结果</div>
+                <div class="metric-value orange">待跟进</div>
+                <div class="metric-desc">需持续维护</div>
+            </div>
+        </div>
+        <div class="insight-box">
+            <div class="insight-left">
+                <div class="customer-field">
+                    <span class="customer-label">客户类型：</span>
+                    <span class="customer-value">首次咨询</span>
+                </div>
+                <div class="customer-field">
+                    <span class="customer-label">购车阶段：</span>
+                    <span class="customer-value">了解阶段</span>
+                </div>
+                <div class="customer-field">
+                    <span class="customer-label">意向车型：</span>
+                    <span class="customer-value">奔驰威霆、GL8、塞纳</span>
+                </div>
+                <div class="customer-field">
+                    <span class="customer-label">沟通结果：</span>
+                    <span class="customer-value">待跟进</span>
+                </div>
+                <div class="customer-field">
+                    <span class="customer-label">价格敏感度：</span>
+                    <span class="customer-value orange">★★★☆☆ 中</span>
+                </div>
+            </div>
+            <div class="insight-right">
+                <div class="top4-title">客户关注TOP4</div>
+                <div id="top4-container"></div>
+            </div>
+        </div>
+        <div class="client-analysis">💬 客户为首次咨询，主动询问价格和年限，表明有一定购车意向。关注二手商务车，偏好奔驰品牌，但未明确预算范围和购车时间，需通过后续跟进进一步培育需求。</div>
+    </div>
+
+    <!-- 销售能力评估 -->
+    <div class="card animate-in delay-3">
+        <div class="section-title">📊 销售能力评估</div>
+        <div style="display:flex;justify-content:center;padding:0 0 8px">
+            <canvas id="radarChart" width="320" height="280"></canvas>
+        </div>
+        <div id="ability-container"></div>
+    </div>
+
+    <!-- 亮点 + 问题 -->
+    <div class="card animate-in delay-4" style="padding-bottom:8px">
+        <div class="split-row">
+            <div class="split-left">
+                <div class="split-card highlight-card">
+                    <div class="split-title green">✅ 本次亮点</div>
+                    <div id="highlights-container"></div>
+                </div>
+            </div>
+            <div class="split-right">
+                <div class="split-card problem-card">
+                    <div class="split-title red">❌ 最大问题</div>
+                    <div id="problems-container"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 短期可执行建议 -->
+    <div class="card animate-in delay-5">
+        <div class="section-title">🎯 短期可执行建议</div>
+        <div id="short-suggestions-container"></div>
+    </div>
+
+
+    <!-- 意向指数说明弹层 -->
+    <div class="modal-overlay" id="intentModal" onclick="hideModal(event)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <span class="modal-title">意向指数说明</span>
+                <span class="modal-close" onclick="hideModal()">✕</span>
+            </div>
+            <div class="modal-body">
+                <div class="modal-item">
+                    <span class="modal-range">90-100</span>
+                    <span class="modal-desc">明确购车时间/已到店/价格已谈妥</span>
+                </div>
+                <div class="modal-item">
+                    <span class="modal-range">80-89</span>
+                    <span class="modal-desc">有明确意向/主动问到店/试驾</span>
+                </div>
+                <div class="modal-item">
+                    <span class="modal-range">70-79</span>
+                    <span class="modal-desc">主动咨询/问题较多/愿意保持联系</span>
+                </div>
+                <div class="modal-item">
+                    <span class="modal-range">60-69</span>
+                    <span class="modal-desc">有基本意向/未明确下一步</span>
+                </div>
+                <div class="modal-item">
+                    <span class="modal-range">50-59</span>
+                    <span class="modal-desc">随便问问/意向不明确</span>
+                </div>
+                <div class="modal-item">
+                    <span class="modal-range">&lt;50</span>
+                    <span class="modal-desc">只是了解/没有购车计划</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 成交概率说明弹层 -->
+    <div class="modal-overlay" id="closeRateModal" onclick="hideCloseRateModal(event)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <span class="modal-title">成交概率说明</span>
+                <span class="modal-close" onclick="hideCloseRateModal()">✕</span>
+            </div>
+            <div class="modal-body">
+                <div class="modal-item">
+                    <span class="modal-range">90%+</span>
+                    <span class="modal-desc">到店/试驾满意/价格谈妥/准备付款</span>
+                </div>
+                <div class="modal-item">
+                    <span class="modal-range">80-89%</span>
+                    <span class="modal-desc">确认到店/价格基本认可</span>
+                </div>
+                <div class="modal-item">
+                    <span class="modal-range">70-79%</span>
+                    <span class="modal-desc">有明确意向/价格已谈/等待决策</span>
+                </div>
+                <div class="modal-item">
+                    <span class="modal-range">60-69%</span>
+                    <span class="modal-desc">有明确意向/未确认到店</span>
+                </div>
+                <div class="modal-item">
+                    <span class="modal-range">50-59%</span>
+                    <span class="modal-desc">有购车需求/价格有意向/未推进</span>
+                </div>
+                <div class="modal-item">
+                    <span class="modal-range">40-49%</span>
+                    <span class="modal-desc">有购车需求/还在比较</span>
+                </div>
+                <div class="modal-item">
+                    <span class="modal-range">30-39%</span>
+                    <span class="modal-desc">有基本意向/需求不明确</span>
+                </div>
+                <div class="modal-item">
+                    <span class="modal-range">20-29%</span>
+                    <span class="modal-desc">只是咨询/意向不明确</span>
+                </div>
+                <div class="modal-item">
+                    <span class="modal-range">&lt;20%</span>
+                    <span class="modal-desc">随便问问/没有明确需求</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 数据配置 - 修改这里填入分析结果
+        const DATA = {
+            // 综合评分
+            score: "53",
+            stars: "★★☆☆☆",
+            rating: "重点培训",
+            badge_type: "danger",
+            comment: "销售具备基本的客户跟踪意识和产品介绍能力，能主动询问需求并成功添加微信，但需求挖掘不完整，缺乏预算、用途、时间等关键信息，成交推进能力需加强。",
+
+            // 客户洞察
+            intent_index: "55",
+            intent_color: "orange",
+            intent_desc: "中等意向",
+            close_rate: "35",
+            close_color: "blue",
+            close_desc: "中等概率",
+            communication: "待跟进",
+            communication_color: "orange",
+            communication_desc: "需持续维护",
+            customer_type: "首次咨询",
+            customer_type_color: "",
+            purchase_stage: "了解阶段",
+            target_car: "奔驰威霆、GL8、塞纳",
+            sensitivity: "★★★☆☆ 中",
+            sensitivity_color: "orange",
+            analysis: "客户为首次咨询，主动询问价格和年限，表明有一定购车意向。关注二手商务车，偏好奔驰品牌，但未明确预算范围和购车时间，需通过后续跟进进一步培育需求。",
+            top4: ["价格", "年限", "品牌", "车型"],
+
+            // 雷达图分数
+            radar_scores: [65, 50, 55, 50, 45],
+
+            // 能力详情
+            abilities: [
+                {
+                    name: "客户信任",
+                    score: 65,
+                    score_class: "medium",
+                    deficiency: "对话较短，未深入建立信任关系<br>未展示公司实力和售后保障",
+                    performance: "开场主动表明身份<br>提及客户历史关注记录，展现跟踪意识<br>态度友好，沟通顺畅",
+                    suggestion: "增加公司实力介绍（成交量、客户好评、售后保障）<br>准备信任背书话术"
+                },
+                {
+                    name: "需求挖掘",
+                    score: 50,
+                    score_class: "low",
+                    deficiency: "未了解客户购车预算范围<br>未询问购车用途（商务接待/家用）<br>未了解购车时间要求",
+                    performance: "主动询问品牌偏好<br>确认二手/新车需求<br>询问年限关注点",
+                    suggestion: "补充询问：预算范围、购车用途、购车时间<br>掌握「预算+用途+时间」三问法"
+                },
+                {
+                    name: "产品介绍",
+                    score: 55,
+                    score_class: "low",
+                    deficiency: "介绍较零散，缺乏系统性<br>未突出车型核心卖点和优势<br>未根据客户需求精准推荐",
+                    performance: "介绍不同价位区间（几万到二十几万）<br>介绍不同年限对应价格<br>提及多个品牌（奔驰威霆、GL8、塞纳）",
+                    suggestion: "准备奔驰威霆/丰田埃尔法等商务车的配置、价格、卖点话术<br>根据客户需求精准推荐车型"
+                },
+                {
+                    name: "成交能力",
+                    score: 50,
+                    score_class: "low",
+                    deficiency: "缺乏价值塑造<br>未处理客户潜在异议",
+                    performance: "能回答价格和年限问题<br>介绍不同价位选择",
+                    suggestion: "学习价值塑造话术<br>准备常见异议的标准应对方案"
+                },
+                {
+                    name: "成交推进",
+                    score: 45,
+                    score_class: "low",
+                    deficiency: "未邀约到店<br>未锁定购车时间<br>未明确下一步跟进计划",
+                    performance: "成功添加微信<br>承诺发送所有车型资料",
+                    suggestion: "主动邀约：您方便的话可以来福州展厅看看实车<br>锁定时间：您大概什么时候方便？我提前帮您安排"
+                }
+            ],
+
+            // 亮点
+            highlights: [
+                { title: "主动询问需求", desc: "主动询问品牌偏好和二手/新车需求，展现了一定的需求挖掘意识" },
+                { title: "产品介绍较全面", desc: "介绍了不同价位、年限、品牌，让客户有初步了解" },
+                { title: "成功添加微信", desc: "主动提出加微信发资料，保持后续触点" }
+            ],
+
+            // 问题
+            problems: [
+                { title: "需求挖掘不完整", desc: "未问预算、用途、时间等关键信息" },
+                { title: "产品介绍较零散", desc: "介绍缺乏系统性，未突出核心卖点" },
+                { title: "未邀约到店", desc: "只加微信，未尝试邀约到店看车" }
+            ],
+
+            // 短期建议
+            short_suggestions: [
+                { title: "完善需求挖掘", desc: "补充询问「您大概预算在什么范围？是商务接待还是家用？大概什么时候用车？」建立完整客户画像。" },
+                { title: "系统化产品介绍", desc: "准备奔驰威霆/丰田埃尔法等商务车的「配置+价格+卖点」速查话术，根据客户需求精准推荐。" },
+                { title: "主动邀约到店", desc: "客户表示有意向时，主动邀约：「您方便的话可以来福州展厅看看实车，我提前帮您安排。」" }
+            ],
+
+        };
+
+        // 渲染TOP4
+        function renderTop4() {
+            const container = document.getElementById('top4-container');
+            container.innerHTML = DATA.top4.map((item, i) =>
+                `<div class="top4-item"><span class="top4-num">${i+1}</span> ${item}</div>`
+            ).join('');
+        }
+
+        // 渲染能力详情
+        function renderAbilities() {
+            const container = document.getElementById('ability-container');
+            container.innerHTML = DATA.abilities.map((item, i) => {
+                const isFirst = i === 0;
+                return `
+                    <div class="accordion-item">
+                        <div class="accordion-header" onclick="toggleAccordion(this)">
+                            <div class="accordion-header-left">
+                                <span class="accordion-arrow ${isFirst ? 'open' : ''}">${isFirst ? '▾' : '▸'}</span>
+                                <span class="accordion-name">${item.name}</span>
+                            </div>
+                            <span class="accordion-score ${item.score_class}">${item.score}分</span>
+                        </div>
+                        <div class="accordion-content ${isFirst ? 'open' : ''}" style="${isFirst ? 'max-height:600px' : ''}">
+                            <div class="accordion-inner">
+                                <div class="section-box deficiency-box">
+                                    <div class="section-label deficiency">⚠️【不足】</div>
+                                    <div class="section-content">${item.deficiency}</div>
+                                </div>
+                                <div class="section-box performance-box" style="${isFirst ? '' : 'display:none'}">
+                                    <div class="section-label performance">✅【表现】</div>
+                                    <div class="section-content">${item.performance}</div>
+                                </div>
+                                <div class="section-box suggestion-box" style="${isFirst ? '' : 'display:none'}">
+                                    <div class="section-label suggestion">💡【建议】</div>
+                                    <div class="section-content">${item.suggestion}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // 渲染亮点
+        function renderHighlights() {
+            const container = document.getElementById('highlights-container');
+            container.innerHTML = DATA.highlights.filter(h => h.title).map((item, i) =>
+                `<div class="split-item"><div class="split-item-num green">${i+1}</div><div class="split-item-text"><b>${item.title}</b><br>${item.desc}</div></div>`
+            ).join('');
+        }
+
+        // 渲染问题
+        function renderProblems() {
+            const container = document.getElementById('problems-container');
+            container.innerHTML = DATA.problems.filter(p => p.title).map((item, i) =>
+                `<div class="split-item"><div class="split-item-num red">${i+1}</div><div class="split-item-text"><b>${item.title}</b><br>${item.desc}</div></div>`
+            ).join('');
+        }
+
+        // 渲染短期建议
+        function renderShortSuggestions() {
+            const container = document.getElementById('short-suggestions-container');
+            container.innerHTML = DATA.short_suggestions.filter(s => s.title).map((item, i) =>
+                `<div class="suggestion-item"><div class="suggestion-num" style="background:#3B82F6">${i+1}</div><div class="suggestion-content"><div class="suggestion-title">${item.title}</div><div class="suggestion-desc">${item.desc}</div></div></div>`
+            ).join('');
+        }
+
+        // 手风琴折叠
+        function toggleAccordion(header) {
+            const content = header.nextElementSibling;
+            const arrow = header.querySelector('.accordion-arrow');
+            const isOpen = content.classList.contains('open');
+
+            document.querySelectorAll('.accordion-content').forEach(item => { item.classList.remove('open'); item.style.maxHeight = '0'; });
+            document.querySelectorAll('.accordion-arrow').forEach(arr => { arr.classList.remove('open'); arr.textContent = '▸'; });
+            document.querySelectorAll('.accordion-inner .section-box').forEach(box => { if (!box.classList.contains('deficiency-box')) box.style.display = 'none'; });
+
+            if (!isOpen) {
+                content.querySelectorAll('.section-box').forEach(box => { box.style.display = 'block'; });
+                content.classList.add('open');
+                arrow.classList.add('open');
+                arrow.textContent = '▾';
+                requestAnimationFrame(() => { content.style.maxHeight = content.scrollHeight + 'px'; });
+            }
+        }
+
+        // 雷达图
+        function drawRadar() {
+            const canvas = document.getElementById('radarChart');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = 320 * dpr;
+            canvas.height = 280 * dpr;
+            canvas.style.width = '320px';
+            canvas.style.height = '280px';
+            ctx.scale(dpr, dpr);
+
+            const centerX = 160, centerY = 135, radius = 80;
+            const labels = ['客户信任', '需求挖掘', '产品介绍', '成交能力', '成交推进'];
+            const scores = DATA.radar_scores;
+            const angles = [];
+            for (let i = 0; i < 5; i++) angles.push((Math.PI * 2 * i / 5) - Math.PI / 2);
+
+            for (let level = 1; level <= 5; level++) {
+                const r = radius * level / 5;
+                ctx.beginPath();
+                for (let i = 0; i <= 5; i++) {
+                    const angle = angles[i % 5];
+                    const x = centerX + r * Math.cos(angle);
+                    const y = centerY + r * Math.sin(angle);
+                    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                }
+                ctx.closePath();
+                ctx.strokeStyle = level === 5 ? '#ddd' : '#eee';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            }
+
+            for (let i = 0; i < 5; i++) {
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.lineTo(centerX + radius * Math.cos(angles[i]), centerY + radius * Math.sin(angles[i]));
+                ctx.strokeStyle = '#eee';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            }
+
+            ctx.beginPath();
+            for (let i = 0; i < 5; i++) {
+                const r = radius * scores[i] / 100;
+                const x = centerX + r * Math.cos(angles[i]);
+                const y = centerY + r * Math.sin(angles[i]);
+                if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(232, 102, 59, 0.15)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(232, 102, 59, 0.8)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            for (let i = 0; i < 5; i++) {
+                const r = radius * scores[i] / 100;
+                const x = centerX + r * Math.cos(angles[i]);
+                const y = centerY + r * Math.sin(angles[i]);
+                ctx.beginPath();
+                ctx.arc(x, y, 4, 0, Math.PI * 2);
+                ctx.fillStyle = '#E8663B';
+                ctx.fill();
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            for (let i = 0; i < 5; i++) {
+                const angle = angles[i];
+                const labelR = radius + 30;
+                let x = centerX + labelR * Math.cos(angle);
+                let y = centerY + labelR * Math.sin(angle);
+                ctx.font = '12px -apple-system, sans-serif';
+                ctx.fillStyle = '#333';
+                ctx.fillText(labels[i], x, y - 7);
+                ctx.font = 'bold 13px -apple-system, sans-serif';
+                ctx.fillStyle = scores[i] < 60 ? '#EF4444' : '#E8663B';
+                ctx.fillText(scores[i] + '分', x, y + 9);
+            }
+        }
+
+        // 弹层控制
+        function showModal() {
+            const modal = document.getElementById('intentModal');
+            modal.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function hideModal(event) {
+            if (event && event.target !== event.currentTarget) return;
+            const modal = document.getElementById('intentModal');
+            modal.classList.remove('show');
+            document.body.style.overflow = '';
+        }
+
+        function showCloseRateModal() {
+            const modal = document.getElementById('closeRateModal');
+            modal.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function hideCloseRateModal(event) {
+            if (event && event.target !== event.currentTarget) return;
+            const modal = document.getElementById('closeRateModal');
+            modal.classList.remove('show');
+            document.body.style.overflow = '';
+        }
+
+        // 页面加载
+        window.onload = function() {
+            renderTop4();
+            renderAbilities();
+            renderHighlights();
+            renderProblems();
+            renderShortSuggestions();
+            drawRadar();
+            setTimeout(() => {
+                const firstOpen = document.querySelector('.accordion-content.open');
+                if (firstOpen) firstOpen.style.maxHeight = firstOpen.scrollHeight + 'px';
+            }, 100);
+        };
+    </script>
+</body>
+</html>
